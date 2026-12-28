@@ -91,6 +91,7 @@ footer { position: fixed; inset: auto 0 0 0; z-index: 4; display: flex; gap: 8px
 .neben { background: var(--feld); color: var(--text); }
 footer .neben { background: var(--card); color: var(--accent); box-shadow: 0 0 0 1px var(--line); }
 .rot { color: var(--rot); }
+footer .haupt { display: flex; align-items: center; justify-content: center; gap: 8px; }
 button:disabled { opacity: .45; }
 
 /* Blätter von unten */
@@ -108,6 +109,10 @@ button:disabled { opacity: .45; }
 .werte label:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
 .werte span { font-size: .8125rem; font-weight: 600; color: var(--leise); }
 .werte input { width: 100%; border: 0; background: none; outline: 0; text-align: center; font-size: 2.4rem; line-height: 1.15; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; padding: 0; }
+.foto { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.foto canvas { width: 134px; height: 150px; border-radius: 10px; background: var(--feld); flex: none; }
+.foto p { font-size: .9375rem; margin-bottom: 10px; }
+.foto .neben { min-height: 42px; }
 .meldung { min-height: 1.4em; margin: 8px 2px; font-size: .9375rem; color: var(--rot); }
 .felder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .felder.eine { grid-template-columns: 1fr; }

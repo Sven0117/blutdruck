@@ -1,6 +1,6 @@
 'use strict';
 // Private Blutdruck-App. Alle Werte liegen nur im Speicher dieses Geräts (localStorage), nichts geht ins Netz.
-const APP_VERSION = '1';
+const APP_VERSION = '2';
 const SPEICHER = 'blutdruck-v1';
 const $ = (id) => document.getElementById(id);
 const FACH = { m: 'Morgens', i: 'Mittags', a: 'Abends' };
@@ -182,18 +182,47 @@ let offen = null, fach = 'm', fachGewaehlt = false;
 const WERTE = ['eSys', 'eDia', 'ePuls'];
 function setzeFach(f) { fach = f; document.querySelectorAll('#eZeitfach button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.fach === f)); }
 function setzeGewicht() { const g = data.gewicht[$('eDatum').value]; $('eGewicht').value = g ? kg(g) : ''; }
-function oeffneEintrag(m, f) {
+function oeffneEintrag(m, f, foto) {
   offen = m || null; $('toast').classList.remove('show');
-  const jetzt = new Date();
+  const jetzt = foto ? foto.wann : new Date();
+  $('eFoto').hidden = !foto;
   $('eTitel').textContent = m ? 'Messung ändern' : 'Messung eintragen';
   $('eSys').value = m ? m.sys : ''; $('eDia').value = m ? m.dia : ''; $('ePuls').value = m && m.puls !== null ? m.puls : '';
-  $('eDatum').value = m ? m.d : iso(jetzt); $('eDatum').max = iso(jetzt);
+  $('eDatum').value = m ? m.d : iso(jetzt); $('eDatum').max = heute();
   $('eZeit').value = m ? m.z : `${zwei(jetzt.getHours())}:${zwei(jetzt.getMinutes())}`;
   setzeGewicht();
   fachGewaehlt = !!(m || f); setzeFach(m ? m.f : f || fachVon($('eZeit').value));
   $('eMeldung').textContent = ''; $('eLoeschen').hidden = !m; $('eSichern').textContent = 'Speichern';
   $('eintrag').hidden = false;
-  if (!m) $('eSys').focus({ preventScroll: true });   // Zahlentastatur gleich offen
+  if (!m && !foto) $('eSys').focus({ preventScroll: true });   // Zahlentastatur gleich offen
+}
+// ---------- Foto vom Messgerät ----------
+// Das Foto wird nur zum Ablesen benutzt und danach vergessen
+async function fotoLesen(datei) {
+  const alt = Date.now() - datei.lastModified;   // Zeitpunkt des Fotos; bei unbrauchbarer Angabe zählt jetzt
+  oeffneEintrag(null, null, { wann: alt > 0 && alt < 864e5 ? new Date(datei.lastModified) : new Date() });
+  const bild = $('eBild'), x = bild.getContext('2d'), text = (t) => { $('eFotoText').textContent = t; };
+  x.clearRect(0, 0, bild.width, bild.height); text('Foto wird gelesen …'); $('eSichern').disabled = true;
+  await new Promise((r) => setTimeout(r, 60));   // erst anzeigen, dann rechnen
+  let e = null, c = null;
+  try {
+    const b = await createImageBitmap(datei, { imageOrientation: 'from-image' }), f = Math.min(1, 1500 / Math.max(b.width, b.height));
+    c = document.createElement('canvas'); c.width = Math.round(b.width * f); c.height = Math.round(b.height * f);
+    const cx = c.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(b, 0, 0, c.width, c.height); b.close();
+    e = Lesen.lies(cx.getImageData(0, 0, c.width, c.height));
+  } catch (err) { console.warn(err); }
+  $('eSichern').disabled = false;
+  if ($('eintrag').hidden) return;
+  if (!e) {
+    if (c) { const f = Math.min(bild.width / c.width, bild.height / c.height); x.drawImage(c, (bild.width - c.width * f) / 2, (bild.height - c.height * f) / 2, c.width * f, c.height * f); }
+    text('Die Anzeige war nicht zu finden. Das Gerät mit dem ganzen blauen Rahmen gerade und ohne Spiegelung fotografieren, oder die Werte eintippen.'); return;
+  }
+  const a = document.createElement('canvas'); a.width = 700; a.height = 1000; a.getContext('2d').putImageData(new ImageData(e.anzeige.data, 700, 1000), 0, 0);
+  x.drawImage(a, 0, 120, 700, 783, 0, 0, bild.width, bild.height);
+  const fehlt = [];
+  [['eSys', e.sys, 'SYS'], ['eDia', e.dia, 'DIA'], ['ePuls', e.puls, 'Puls']].forEach(([id, w, n]) => { $(id).value = w === null ? '' : w; if (w === null) fehlt.push([id, n]); });
+  text(fehlt.length ? `${fehlt.map((t) => t[1]).join(' und ')} war nicht sicher zu lesen. Bitte eintippen.` : 'Stimmt das mit der Anzeige überein? Dann speichern.');
+  if (fehlt.length) $(fehlt[0][0]).focus({ preventScroll: true });
 }
 function eintragSichern(e) {
   e.preventDefault();
@@ -408,6 +437,8 @@ function einstSichern() {
 function start() {
   laden(); zeichnen();
   $('neuBtn').onclick = () => oeffneEintrag();
+  $('fotoBtn').onclick = $('eNochmal').onclick = () => $('fotoDatei').click();
+  $('fotoDatei').onchange = async () => { const f = $('fotoDatei').files[0]; $('fotoDatei').value = ''; if (f) await fotoLesen(f); };
   $('heute').onclick = $('verlauf').onclick = (e) => {
     const b = e.target.closest('[data-id], [data-neu]'); if (!b) return;
     if (b.dataset.neu) oeffneEintrag(null, b.dataset.neu); else { const m = data.messungen.find((x) => x.id === b.dataset.id); if (m) oeffneEintrag(m); }
