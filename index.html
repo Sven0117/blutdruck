@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- connect-src 'self': der Browser verbietet der App jede Verbindung nach draußen. Die Werte bleiben auf dem Gerät. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Blutdruck</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101318" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blutdruck">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <h1>Blutdruck</h1>
+  <button class="rund" id="einstBtn" aria-label="Einstellungen">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
+  </button>
+</header>
+
+<main>
+  <button id="hinweis" class="hinweis" hidden></button>
+
+  <section class="card">
+    <div class="kopfzeile"><h2>Heute</h2><span id="heuteDatum" class="leise"></span></div>
+    <div id="heute" class="heute"></div>
+  </section>
+
+  <section class="card" id="uebersicht" hidden>
+    <div class="kopfzeile"><h2>Durchschnitt</h2>
+      <div class="segmente" id="spanne" role="group" aria-label="Zeitraum">
+        <button data-tage="7">7 Tage</button><button data-tage="30">30 Tage</button><button data-tage="90">90 Tage</button>
+      </div>
+    </div>
+    <div id="schnitt"></div>
+    <div id="diagramm"></div>
+  </section>
+
+  <section id="verlauf"></section>
+  <div id="leer" class="leer" hidden>
+    <p><b>Noch keine Werte.</b></p>
+    <p>Nach dem Messen unten auf „Messung eintragen“ tippen. Morgens, mittags oder abends erkennt die App an der Uhrzeit.</p>
+  </div>
+</main>
+
+<footer>
+  <button id="neuBtn" class="haupt">Messung eintragen</button>
+  <button id="pdfBtn" class="neben">PDF</button>
+</footer>
+
+<div class="backdrop" id="eintrag" hidden>
+  <form class="sheet" novalidate autocomplete="off">
+    <h2 id="eTitel">Messung eintragen</h2>
+    <div class="werte">
+      <label><span>SYS</span><input id="eSys" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Oberer Wert, Systole"></label>
+      <label><span>DIA</span><input id="eDia" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Unterer Wert, Diastole"></label>
+      <label><span>PUL</span><input id="ePuls" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Puls"></label>
+    </div>
+    <p id="eMeldung" class="meldung" role="alert"></p>
+    <div class="segmente breit" id="eZeitfach" role="group" aria-label="Tageszeit">
+      <button type="button" data-fach="m">Morgens</button><button type="button" data-fach="i">Mittags</button><button type="button" data-fach="a">Abends</button>
+    </div>
+    <div class="felder drei">
+      <label>Datum<input id="eDatum" type="date"></label>
+      <label>Uhrzeit<input id="eZeit" type="time"></label>
+      <label>Gewicht (kg)<input id="eGewicht" inputmode="decimal" maxlength="5" placeholder="optional"></label>
+    </div>
+    <div class="knoepfe">
+      <button type="button" class="neben rot" id="eLoeschen">Löschen</button>
+      <button type="button" class="neben" data-close>Abbrechen</button>
+      <button type="submit" class="haupt" id="eSichern">Speichern</button>
+    </div>
+  </form>
+</div>
+
+<div class="backdrop" id="pdfBlatt" hidden>
+  <div class="sheet">
+    <h2>Liste für den Arzt</h2>
+    <div class="segmente breit" id="pSpanne" role="group" aria-label="Zeitraum">
+      <button data-tage="14">14 Tage</button><button data-tage="28">4 Wochen</button><button data-tage="90">3 Monate</button><button data-tage="0">Alles</button>
+    </div>
+    <div class="felder">
+      <label>Von<input id="pVon" type="date"></label>
+      <label>Bis<input id="pBis" type="date"></label>
+    </div>
+    <p id="pInfo" class="leise mitte"></p>
+    <div id="pSeiten" class="seiten"></div>
+    <div class="knoepfe">
+      <button class="neben" id="pLaden">Speichern</button>
+      <button class="haupt" id="pTeilen">Senden / Drucken</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="einst" hidden>
+  <div class="sheet">
+    <h2>Einstellungen</h2>
+    <h3>Steht oben auf der Liste</h3>
+    <div class="felder eine">
+      <label>Name<input id="sName" autocomplete="off" maxlength="60"></label>
+      <label>Geburtsdatum<input id="sGeb" type="date"></label>
+      <label>Messgerät<input id="sGeraet" autocomplete="off" maxlength="60"></label>
+    </div>
+    <h3>Als erhöht markieren ab</h3>
+    <div class="felder">
+      <label>SYS<input id="sGSys" inputmode="numeric" maxlength="3"></label>
+      <label>DIA<input id="sGDia" inputmode="numeric" maxlength="3"></label>
+    </div>
+    <p class="leise">135 zu 85 ist der übliche Richtwert für Messungen zu Hause. Nennt dir der Arzt einen anderen Zielwert, hier eintragen.</p>
+    <h3>Sicherung</h3>
+    <p class="leise">Die Werte liegen nur auf diesem Handy. Geht es verloren oder löschst du die Browserdaten, sind sie ohne Sicherung weg.</p>
+    <p class="leise" id="sStand"></p>
+    <div class="knoepfe">
+      <button class="neben" id="sEinlesen">Einlesen</button>
+      <button class="haupt" id="sSichern">Sicherung senden</button>
+    </div>
+    <input type="file" id="sDatei" accept=".txt,.json,text/plain,application/json" hidden>
+    <p class="leise mitte" id="sVersion"></p>
+    <div class="knoepfe"><button class="neben" data-close>Fertig</button></div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<script src="bewegung.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
