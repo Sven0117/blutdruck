@@ -1,6 +1,6 @@
 'use strict';
 // Private Blutdruck-App. Alle Werte liegen nur im Speicher dieses Geräts (localStorage), nichts geht ins Netz.
-const APP_VERSION = '2';
+const APP_VERSION = '3';
 const SPEICHER = 'blutdruck-v1';
 const $ = (id) => document.getElementById(id);
 const FACH = { m: 'Morgens', i: 'Mittags', a: 'Abends' };

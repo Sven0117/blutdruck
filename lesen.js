@@ -140,15 +140,24 @@
     let best = null;
     for (const [z, m] of MUSTER) {
       if (hunderter && !/^[12]?$/.test(z)) continue;   // vorn steht nur 1, 2 oder nichts; Balken f liegt dort auf der Schrift „SYS“
-      let p = 0, rand = 1; for (let i = 0; i < 7; i++) { if (hunderter && i === 5) continue; const e = m[i] ? d[i] - t : t - d[i]; p += e; if (e < rand) rand = e; }
+      let p = 0, rand = 1; for (let i = 0; i < 7; i++) { if (hunderter && i === 5) continue; const e = m[i] ? d[i] - t : t - d[i]; p += e; const r = m[i] ? e : e * .6; if (r < rand) rand = r; }   // „aus“ muss eindeutiger sein als „an“: eine Spiegelung kann einen Balken verschlucken
       if (!best || p > best.p) best = { z, p, rand, m };
     }
     if (!hunderter) best.p -= stoer;
-    best.rand = Math.min(best.rand, 1.6 * t - stoer / 2); return best;
+    best.rand = Math.min(best.rand, 1.6 * t - stoer / 2); best.d = d; return best;
   }
   function zeile(mittel, z, dx, dy, sx, sy, t) {
     const teile = z.x.map((x, i) => ziffer(mittel, x * sx + dx, z.y * sy + dy, z.b * sx, z.h * sy, t, i === 0));
     return { teile, p: teile.reduce((s, e) => s + e.p, 0) - (teile[2].z === '' ? 3 : 0) - (teile[1].z === '' ? 3 : 0) };
+  }
+  // Eigene Schwelle je Zeile: Spiegelt das Glas, sind die Balken unten viel blasser als oben.
+  // Gesucht ist die größte Lücke zwischen hellen und dunklen Messfeldern, ungefähr in der Mitte dazwischen.
+  function schwelle(teile, t) {
+    const l = [...teile[0].d.filter((_, i) => i !== 5), ...teile[1].d, ...teile[2].d].sort((a, b) => a - b), L = (l[l.length - 1] + l[l.length - 2] + l[l.length - 3] + l[l.length - 4]) / 4;
+    if (L < .16) return t;
+    let best = 0, aus = L * .5;
+    for (let i = 1; i < l.length; i++) { const m = (l[i] + l[i - 1]) / 2; if (m > L * .3 && m < L * .7 && l[i] - l[i - 1] > best) { best = l[i] - l[i - 1]; aus = m; } }
+    return aus;
   }
   function ziffern(bild) {
     const mittel = dunkel(bild);
@@ -163,9 +172,15 @@
     such(um(best.dx, 8, 4), um(best.dy, 8, 4), um(best.sx, .03, .015), um(best.sy, .03, .015));
     const aus = { schwarz };
     for (const [name, z] of Object.entries(ZEILEN)) {
-      let r = null; for (const dx of um(best.dx, 8, 2)) for (const dy of um(best.dy, 8, 2)) { const e = zeile(mittel, z, dx, dy, best.sx, best.sy, t); if (!r || e.p > r.p) r = e; }
-      const text = r.teile.map((e) => e.z).join(''), sicher = Math.min(...r.teile.map((e) => e.rand)) / t;
-      aus[name] = { wert: /^\d{2,3}$/.test(text) && !(r.teile[1].z === '') && !(text.length === 3 && !/^[12]/.test(text)) ? Number(text) : null, sicher, p: r.p };
+      let r, tz = t;
+      for (let k = 0; k < 2; k++) {
+        r = null; for (const dx of um(best.dx, 8, 2)) for (const dy of um(best.dy, 8, 2)) { const e = zeile(mittel, z, dx, dy, best.sx, best.sy, tz); if (!r || e.p > r.p) r = { ...e, t: tz }; }
+        tz = schwelle(r.teile, tz);
+      }
+      // Vorn leer nur, wenn dort wirklich nichts ist: sonst würde aus einer überstrahlten 161 eine 61
+      const rest = r.teile[0].z === '' && Math.max(r.teile[0].d[1], r.teile[0].d[2]) > r.t * .4;
+      const text = r.teile.map((e) => e.z).join(''), sicher = rest ? 0 : Math.min(...r.teile.map((e) => e.rand)) / r.t;
+      aus[name] = { wert: /^\d{2,3}$/.test(text) && r.teile[1].z !== '' && r.teile[2].z !== '' && !(text.length === 3 && !/^[12]/.test(text)) ? Number(text) : null, sicher, p: r.p };
     }
     aus.p = (aus.sys.p + aus.dia.p + aus.puls.p) / t;
     return aus;
@@ -193,5 +208,5 @@
     if (aus.sys !== null && aus.dia !== null && aus.dia >= aus.sys) aus.sys = aus.dia = null;
     return aus;
   }
-  global.Lesen = { lies, ZEILEN, BALKEN, MUSTER, _: { maske, flaechen, ecken } };
+  global.Lesen = { lies, ZEILEN, BALKEN, MUSTER, _: { maske, flaechen, ecken, dunkel, ziffer, ziffern } };
 })(typeof window === 'undefined' ? globalThis : window);

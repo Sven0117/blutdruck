@@ -1,7 +1,7 @@
 // Offline-Betrieb der Web-App. Die App startet immer aus dem gespeicherten, vollständigen Satz Dateien (schnell, auch ohne Netz
 // oder bei schlechtem Empfang). Eine neue Version wird im Hintergrund geladen und erst benutzt, wenn alle Dateien zusammenpassen.
 // Bei jedem Update VERSION hier, in app.js (APP_VERSION) und in index.html (app-version) hochzählen.
-const VERSION = '2';
+const VERSION = '3';
 const PRAEFIX = 'blutdruck-';   // andere Apps liegen unter derselben Adresse: nur eigene Speicher anfassen!
 const CACHE = PRAEFIX + 'v' + VERSION;
 const DATEIEN = ['./', 'index.html', 'app.js', 'pdf.js', 'lesen.js', 'bewegung.js', 'stil.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
